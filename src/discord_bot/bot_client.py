@@ -68,12 +68,12 @@ class MyClient(Client):
         activity        = Activity(name="チャットメッセージ", type=ActivityType.watching)
         await self.change_presence(activity=activity)
 
-        nowJPNTime      = datetime.now(ZoneInfo(tz))
-        nowJPNdate      = f"{str(nowJPNTime.month)}/{str(nowJPNTime.day)}"
-        nowJPNWeekday   = self.weekdayName[nowJPNTime.weekday()]
-        nowJPNHour      = nowJPNTime.hour
-        nowJPNMinute    = nowJPNTime.minute
-        nowJPNSecond    = nowJPNTime.second
+        nowTZTime      = datetime.now(ZoneInfo(tz))
+        nowTZdate      = f"{str(nowTZTime.month)}/{str(nowTZTime.day)}"
+        nowTZWeekday   = self.weekdayName[nowTZTime.weekday()]
+        nowTZHour      = nowTZTime.hour
+        nowTZMinute    = nowTZTime.minute
+        nowTZSecond    = nowTZTime.second
         sendText        = ""
         eventFlag       = 0
 
