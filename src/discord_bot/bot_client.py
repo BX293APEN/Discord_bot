@@ -90,12 +90,12 @@ class MyClient(Client):
 
         if (
             message.author.bot or                       # メッセージ送信者がBotだった場合は無視する
-            not message.content.startswith("$")         # 呼び出しコマンドではない場合は無視する
+            not message.content.startswith("#")         # 呼び出しコマンドではない場合は無視する
         ):  
             return
     
         await message.add_reaction("❤️")
-        self.message["message"]     = str(message.content).lstrip().replace("$", "", 1).replace("\n","")
+        self.message["message"]     = str(message.content).lstrip().replace("#", "", 1).replace("\n","")
         with ChatGemini(
             model="gemini-3.5-flash-lite",
             option_gemini={"thinking_level": "medium"},
