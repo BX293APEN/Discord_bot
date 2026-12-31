@@ -11,6 +11,8 @@ from zoneinfo import ZoneInfo
 from datetime import datetime
 import socket, asyncio
 
+from .ChatGemini import ChatGemini
+
 class MyClient(Client):
     def __init__(self, TOKENFILE = "discord.token", configFile = "config.json",autorun = True):
         intents = Intents.all()
@@ -94,4 +96,9 @@ class MyClient(Client):
     
         await message.add_reaction("❤️")
         self.message["message"]     = str(message.content).lstrip().replace("$", "", 1).replace("\n","")
-        await self.send_message(self.message["message"], self.message["channelID"])
+        with ChatGemini(
+            model="gemini-3.5-flash-lite",
+            option_gemini={"thinking_level": "medium"},
+        ) as gemini: 
+            msg = gemini.ask(self.message["message"])
+        await self.send_message(msg, self.message["channelID"])
