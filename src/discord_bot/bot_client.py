@@ -40,6 +40,23 @@ class MyClient(Client):
         with open(TOKENFILE, "r", encoding="UTF-8") as tokenFile:
             self.TOKEN = tokenFile.read().split("\n")[0]
         
+        # ## Gemini は起動時に 1 回だけ作成する(会話履歴を保持するため)
+        self.gemini = ChatGemini(
+            model           ="gemini-3.5-flash-lite",
+            system_prompt   = f"""
+# 回答形式
+マイペースなダウナー系の女の子ぽくフレンドリーに短く答えてください
+
+# 設定
+- 名前 : ユウ
+- 一人称 : 私
+- 性別 : 女
+""",
+            option_gemini   ={"thinking_level": "medium"},
+            tokenDir        = self.workspace / "config",
+        )
+        self.gemini_lock = asyncio.Lock()   # 履歴が混ざらないよう 1 件ずつ処理する
+
         if autorun:
             self.run(self.TOKEN)
     
@@ -93,11 +110,37 @@ class MyClient(Client):
             for channel in channelList:
                 await self.send_message(sendText, channel["id"])
     
-    async def on_message(self, message): # メッセージを受信
-        self.message                = {}
-        self.message["userName"]    = str(message.author)
-        self.message["channelID"]   = message.channel.id
+    def ask_gemini(self, text):
+        """
+        ## Gemini への質問(古い履歴はやり直す)
 
+        | 引数 | 型 | 説明 |
+        |---|---|---|
+        | `text` | `str` | 質問 |
+
+        | 戻り値の型 | 内容 |
+        |---|---|
+        | `str` | Gemini の回答 |
+
+        | 例外 | 条件 |
+        |---|---|
+        | `RuntimeError` | API がエラーを返した |
+
+        | エラー | 履歴がある場合の動作 |
+        |---|---|
+        | `400` `403` `404` | 履歴が期限切れの可能性があるため、消して 1 回だけ再試行 |
+        | その他 | 履歴を残してそのまま送出 |
+        """
+        try:
+            return self.gemini.ask(text)
+        except RuntimeError as e:
+            expired = str(e).startswith(("API エラー 400", "API エラー 403", "API エラー 404"))
+            if self.gemini.last_id is None or not expired:
+                raise
+            self.gemini.reset()
+            return self.gemini.ask(text)
+
+    async def on_message(self, message): # メッセージを受信
         if (
             message.author.bot or                       # メッセージ送信者がBotだった場合は無視する
             not message.content.startswith(":")         # 呼び出しコマンドではない場合は無視する
@@ -105,20 +148,13 @@ class MyClient(Client):
             return
     
         await message.add_reaction("❤️")
-        self.message["message"]     = str(message.content).lstrip().replace(":", "", 1).replace("\n","")
-        with ChatGemini(
-            model           ="gemini-3.5-flash-lite",
-            system_prompt   = f"""
-# 回答形式
-マイペースなダウナー系の女の子ぽくフレンドリーに短く答えてください
-
-# 設定
-- 名前 : ユウ
-- 一人称 : 私
-- 性別 : 女
-""",
-            option_gemini   ={"thinking_level": "medium"},
-            tokenDir        = self.workspace / "config",
-        ) as gemini: 
-            msg = gemini.ask(self.message["message"])
-        await self.send_message(msg, self.message["channelID"])
+        # 同時に届いても返信先が入れ替わらないよう、ローカル変数を使う
+        channelID = message.channel.id
+        text = message.content.replace(":", "", 1).replace("\n", "")
+        try:
+            async with self.gemini_lock:
+                msg = await asyncio.to_thread(self.ask_gemini, text)    # Bot を止めずに待つ
+        except Exception as e:
+            print(e)
+            msg = "ごめん、うまく答えられなかった…"
+        await self.send_message(msg, channelID)

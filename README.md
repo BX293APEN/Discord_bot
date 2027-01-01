@@ -28,14 +28,14 @@ Discord で `:` から始まるメッセージを送ると、Gemini が返信す
 
 1. [Discord Developer Portal](https://discord.com/developers/applications) で Bot を作り、トークンを取得する
 2. **Bot > Privileged Gateway Intents** の 3 項目をすべて有効にする(コードが `Intents.all()` を使うため)
-3. Bot をサーバに招待する
+3. Bot をサーバに招待する(メッセージの閲覧・送信とリアクションの追加を許可する)
 
 ### Google Cloud
 
 1. **Generative Language API** を有効にする
 2. OAuth 同意画面を設定し、自分をテストユーザーに追加する
 3. 「デスクトップアプリ」の OAuth クライアントを作り、JSON をダウンロードする
-4. ファイル名を `credentials.json` にする(置き場所は手順 5)
+4. ファイル名を `credentials.json` にする(置き場所は `src/config/`。手順 5)
 
 公開ステータスが「テスト」のままだと、約 7 日でトークンが失効します。常時稼働させる場合は「本番環境」にしてください。
 
@@ -84,19 +84,19 @@ sudo -u discordbot chmod +x main.py
 head -n 1 main.py
 ```
 
-`sed` のコマンドは 1 回だけ実行してください(実行するたびに行が増えます)。
+`sed` のコマンドは 1 回だけ実行してください(実行するたびに行が増えます)。改行コードは、リポジトリの `.gitattributes` で `*.py` を LF にしています。
 
 ## 5. 設定と初回認証
 
-Discord のトークンを 1 行目に書いて保存し、`credentials.json` を配置します。
+Discord のトークンを 1 行目に書いて保存し、`credentials.json` を配置します。どちらも `src/config/` に置きます。
 
 ```bash
 cd /Programs/Discord_bot/src
 sudo nano config/discord2.token
-sudo cp <ダウンロードしたJSONのパス> discord_bot/credentials.json
+sudo cp <ダウンロードしたJSONのパス> config/credentials.json
 
-sudo chown discordbot:discordbot config/discord2.token discord_bot/credentials.json
-sudo chmod 600 config/discord2.token discord_bot/credentials.json
+sudo chown discordbot:discordbot config/discord2.token config/credentials.json
+sudo chmod 600 config/discord2.token config/credentials.json
 ```
 
 `config/config.json` の項目は次のとおりです。
@@ -106,23 +106,25 @@ sudo chmod 600 config/discord2.token discord_bot/credentials.json
 | `adminID` | 起動通知を送る先の ID(省略可) |
 | `autoAllowChannel` | 定期処理の送信先(省略可) |
 
-次に、**systemd に登録する前に**一度だけ手動で認証します。
+次に、**systemd に登録する前に**一度だけ手動で認証します。トークンを `src/config/` に保存するため、`tokenDir` を指定して実行します。
 
 ```bash
 cd /Programs/Discord_bot/src
-sudo -u discordbot ../venv/bin/python3 -m discord_bot.ChatGemini
+sudo -u discordbot ../venv/bin/python3 -c 'from discord_bot.MessageControl.ChatGemini import ChatGemini; g = ChatGemini(model="gemini-3.5-flash-lite", tokenDir="config"); print(g.ask("日本の首都は？"))'
 ```
 
-表示された URL を、**同じマシンの**ブラウザで開いて許可します。`>` が表示されたら何か質問し、返事が来れば成功です。`Ctrl+C` で終了します(終了時のエラー表示は無視して構いません)。`RuntimeWarning` が出ても動作に影響はありません。
+表示された URL を、**同じマシンの**ブラウザで開いて許可します。回答が表示されれば成功で、`config/token_gemini.json` が作成されます。
+
+`ChatGemini.py` を直接実行すると `MessageControl/` の認証ファイルを使うため、Bot の認証には上のコマンドを使ってください。
 
 ### 画面の無いサーバの場合
 
-ブラウザのある PC で同じプログラムを実行して認証し、できた `token_gemini.json` をサーバにコピーします。
+ブラウザのある PC で認証し(`src` で `tokenDir="config"` を指定して同じ Python コードを実行)、できた `token_gemini.json` をサーバにコピーします。
 
 ```bash
-sudo cp <コピーしてきたtoken_gemini.json> /Programs/Discord_bot/src/discord_bot/
-sudo chown discordbot:discordbot /Programs/Discord_bot/src/discord_bot/token_gemini.json
-sudo chmod 600 /Programs/Discord_bot/src/discord_bot/token_gemini.json
+sudo cp <コピーしてきたtoken_gemini.json> /Programs/Discord_bot/src/config/
+sudo chown discordbot:discordbot /Programs/Discord_bot/src/config/token_gemini.json
+sudo chmod 600 /Programs/Discord_bot/src/config/token_gemini.json
 ```
 
 最後に、手動で Bot が動くことを確認します。`Ctrl+C` で終了してから次に進んでください。
@@ -160,7 +162,7 @@ WantedBy=multi-user.target
 | 設定 | 理由 |
 |---|---|
 | `User` | フォルダの持ち主である専用ユーザーで動かす |
-| `WorkingDirectory` | `config/...` を相対パスで読むため必須 |
+| `WorkingDirectory` | 作業フォルダ(`main.py` は自分の場所を基準にファイルを読む) |
 | `ExecStart` | シェバンにより venv の Python で実行される(`activate` は不要) |
 
 ```bash
@@ -174,9 +176,25 @@ journalctl -u gemini-bot -f
 
 ## 使い方
 
+`:` で始まるメッセージを送ると、❤️ のリアクションを付けてから返信します。
+
 ```
-#日本の首都は？
+:日本の首都は？
 ```
+
+| 設定(`bot_client.py` の `__init__`) | 現在の値 |
+|---|---|
+| `model` | `gemini-3.5-flash-lite` |
+| `option_gemini` | `{"thinking_level": "medium"}` |
+| `system_prompt` | ダウナー系の女の子「ユウ」として短く答える |
+
+`ChatGemini` は起動時に 1 回だけ作成し、会話履歴を引き継ぎます。
+
+| 項目 | 動作 |
+|---|---|
+| 履歴の範囲 | すべてのチャンネル・ユーザー・DM で共通 |
+| `:/reset` | 全員分の履歴をリセット |
+| Bot の再起動 | 履歴は引き継がれない |
 
 ## 更新
 
@@ -197,7 +215,8 @@ sudo systemctl restart gemini-bot
 |---|---|
 | `203/EXEC` | シェバンのパス、改行コード、実行権限 |
 | `ModuleNotFoundError` | シェバンが venv を指しているか、venv にインストールしたか |
-| `FileNotFoundError` | `WorkingDirectory` とトークンのファイル名 |
+| `FileNotFoundError` | `src/config/` のファイル名と配置場所 |
+| 起動したまま反応が無い | ネットワーク(`8.8.8.8:53` に接続できるまで待つ) |
 | `PrivilegedIntentsRequired` | Developer Portal の Intents |
 | `credentials.json` の手順が表示される、`EOFError` | 認証ファイルが無いか失効している。手順 5 をやり直す |
 | `API エラー 403` | API の有効化、テストユーザー |
