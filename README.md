@@ -16,10 +16,10 @@ Discord で `:` から始まるメッセージを送ると、Gemini が返信す
 | `src/config/config.json` | Bot の設定 |
 | `src/config/discord2.token` | Discord Bot のトークン(自分で作成) |
 | `src/discord_bot/bot_client.py` | Discord の処理 |
-| `src/discord_bot/ChatGemini.py` | Gemini の呼び出し |
-| `src/discord_bot/GoogleTokenController.py` | Google の認証 |
-| `src/discord_bot/credentials.json` | OAuth クライアント情報(自分で用意) |
-| `src/discord_bot/token_gemini.json` | Google のトークン(認証すると作成される) |
+| `src/discord_bot/MessageControl/ChatGemini.py` | Gemini の呼び出し |
+| `src/discord_bot/MessageControl/GoogleTokenController.py` | Google の認証 |
+| `src/config/credentials.json` | OAuth クライアント情報(自分で用意) |
+| `src/config/token_gemini.json` | Google のトークン(認証すると作成される) |
 | `venv/` | 仮想環境(自分で作成) |
 
 ## 1. 事前準備
