@@ -43,6 +43,7 @@ class ChatGemini(GoogleTOKENControl):
 
     API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
     TIMEOUT = 120
+    BASE_DIR = Path(__file__).resolve().parent
 
     def __init__(
         self,
@@ -52,7 +53,8 @@ class ChatGemini(GoogleTOKENControl):
         saveToken       = True,                             # トークンをファイルに保存する
         option_gemini   = {                                 # Gemini の生成設定
             "thinking_level": "medium"
-        }
+        },
+        tokenDir        = None
     ):
         """
         ## 初期化(認証まで行う)
@@ -82,7 +84,7 @@ class ChatGemini(GoogleTOKENControl):
         | `"high"` | 精度重視(モデルの既定値) |
         | `"xhigh"` | 最も深く考える |
         """
-        base_dir = Path(__file__).resolve().parent
+        base_dir = self.BASE_DIR if tokenDir is None else Path(tokenDir)
         super().__init__(
             option={
                 "api_name": "Generative Language API",
@@ -123,7 +125,7 @@ class ChatGemini(GoogleTOKENControl):
         |---|---|
         | `RuntimeError` | API がエラーを返した、または回答が空 |
         """
-        if prompt.count("reset") > 0:
+        if prompt.count("/reset") > 0:
             self.reset()
             return "会話履歴をリセットしました"
 

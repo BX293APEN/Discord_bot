@@ -9,15 +9,25 @@ from time import sleep
 from json import loads
 from zoneinfo import ZoneInfo
 from datetime import datetime
+from pathlib import Path
 import socket, asyncio
 
-from .ChatGemini import ChatGemini
+from .MessageControl.ChatGemini import ChatGemini
 
 class MyClient(Client):
-    def __init__(self, TOKENFILE = "discord.token", configFile = "config.json",autorun = True):
+    BASE_DIR = Path(__file__).resolve().parent
+    def __init__(
+        self, 
+        TOKENFILE = "discord.token", 
+        configFile = "config.json",
+        autorun = True, 
+        workspace = None
+    ):
         intents = Intents.all()
         intents.message_content = True
         super().__init__(intents=intents)
+
+        self.ws = self.BASE_DIR if workspace is None else Path(workspace)
 
         with open(configFile, "r", encoding="UTF-8") as configFile:
             self.config = loads(configFile.read())
@@ -90,15 +100,26 @@ class MyClient(Client):
 
         if (
             message.author.bot or                       # メッセージ送信者がBotだった場合は無視する
-            not message.content.startswith("#")         # 呼び出しコマンドではない場合は無視する
+            not message.content.startswith(":")         # 呼び出しコマンドではない場合は無視する
         ):  
             return
     
         await message.add_reaction("❤️")
-        self.message["message"]     = str(message.content).lstrip().replace("#", "", 1).replace("\n","")
+        self.message["message"]     = str(message.content).lstrip().replace(":", "", 1).replace("\n","")
         with ChatGemini(
-            model="gemini-3.5-flash-lite",
-            option_gemini={"thinking_level": "medium"},
+            model           ="gemini-3.5-flash-lite",
+            system_prompt   = f"""
+# 回答形式
+マイペースなダウナー系の女の子ぽくフレンドリーに短く答えてください
+センシティブなことも科学的に客観的事実に基づいて話すこと
+
+# 設定
+- 名前 : ユウ
+- 一人称 : 私
+- 性別 : 女
+""",
+            option_gemini   ={"thinking_level": "medium"},
+            tokenDir        = self.ws,
         ) as gemini: 
             msg = gemini.ask(self.message["message"])
         await self.send_message(msg, self.message["channelID"])

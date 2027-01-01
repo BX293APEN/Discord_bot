@@ -3,7 +3,7 @@
 Discordのお勉強のため用です。
 資金が底をつくてきた！！！！悲しみ！！！！
 
-Discord で `#` から始まるメッセージを送ると、Gemini が返信する Bot です。
+Discord で `:` から始まるメッセージを送ると、Gemini が返信する Bot です。
 以下の手順は Linux(Ubuntu / Debian / Raspberry Pi OS)向けです。
 
 ログインユーザー名に左右されないように、`/Programs` に置き、専用ユーザー `discordbot` で動かします。
