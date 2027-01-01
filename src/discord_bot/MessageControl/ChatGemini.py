@@ -85,6 +85,7 @@ class ChatGemini(GoogleTOKENControl):
         | `"xhigh"` | 最も深く考える |
         """
         base_dir = self.BASE_DIR if tokenDir is None else Path(tokenDir)
+        print(base_dir)
         super().__init__(
             option={
                 "api_name": "Generative Language API",

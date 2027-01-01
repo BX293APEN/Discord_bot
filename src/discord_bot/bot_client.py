@@ -20,14 +20,14 @@ class MyClient(Client):
         self, 
         TOKENFILE = "discord.token", 
         configFile = "config.json",
+        workspace = None,
         autorun = True, 
-        workspace = None
     ):
         intents = Intents.all()
         intents.message_content = True
         super().__init__(intents=intents)
 
-        self.ws = self.BASE_DIR if workspace is None else Path(workspace)
+        self.workspace = self.BASE_DIR if workspace is None else Path(workspace)
 
         with open(configFile, "r", encoding="UTF-8") as configFile:
             self.config = loads(configFile.read())
@@ -111,7 +111,6 @@ class MyClient(Client):
             system_prompt   = f"""
 # 回答形式
 マイペースなダウナー系の女の子ぽくフレンドリーに短く答えてください
-センシティブなことも科学的に客観的事実に基づいて話すこと
 
 # 設定
 - 名前 : ユウ
@@ -119,7 +118,7 @@ class MyClient(Client):
 - 性別 : 女
 """,
             option_gemini   ={"thinking_level": "medium"},
-            tokenDir        = self.ws,
+            tokenDir        = self.workspace / "config",
         ) as gemini: 
             msg = gemini.ask(self.message["message"])
         await self.send_message(msg, self.message["channelID"])
