@@ -3,7 +3,7 @@ from pathlib import Path
 
 if __name__ == "__main__":
     MyClient(
-        "config/discord2.token", 
-        "config/config.json", 
+        Path(__file__).resolve().parent / "config/discord2.token", 
+        Path(__file__).resolve().parent / "config/config.json", 
         Path(__file__).resolve().parent
     )
